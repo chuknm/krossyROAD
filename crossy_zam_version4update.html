@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chaotic Arcade - 7 Эгнээ (Highscore-той)</title>
+    
+    <style>
+        body {
+            background-image: url("image.png");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #0f0f1a;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Arial Black', Gadget, sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* ҮНДСЭН ЦЭС */
+        .menu-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6));
+            z-index: 10;
+        }
+
+        .game-title-box {
+            background: rgba(0, 0, 0, 0.85);
+            border: 3px solid #e94560;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 0 25px #e94560;
+        }
+
+        .game-title-box h1 {
+            color: #fff;
+            font-size: 28px;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #e94560;
+        }
+
+        /* ДЭЭД ОНООНЫ ХАЙРЦАГ */
+        .highscore-box {
+            color: #f1c40f;
+            font-size: 18px;
+            margin-bottom: 15px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 8px 20px;
+            border-radius: 20px;
+            border: 1px solid #f1c40f;
+            text-shadow: 0 0 5px rgba(241, 196, 15, 0.5);
+        }
+
+        .menu-buttons-box {
+            width: 280px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #3498db;
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .menu-btn {
+            width: 100%;
+            padding: 14px 0;
+            background-color: #161623;
+            color: white;
+            border: 1px solid rgba(52, 152, 219, 0.6);
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .menu-btn:active {
+            background-color: #3498db;
+            transform: scale(0.98);
+        }
+
+        /* LOADING ДЭЛГЭЦ */
+        .loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #0f0f1a;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+        }
+
+        .chicken-gif {
+            font-size: 60px;
+            animation: bounce 0.4s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-25px); }
+        }
+
+        .loader-text {
+            color: #fff;
+            margin-top: 20px;
+            font-size: 20px;
+            letter-spacing: 2px;
+        }
+
+        /* ТОГЛООМЫН ТАЛБАР */
+        .game-area {
+            display: none;
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        canvas {
+            background: #27ae60;
+            display: block;
+            margin: 0 auto;
+            box-shadow: 0 0 30px rgba(0,0,0,0.7);
+        }
+
+        /* УДИРДЛАГА */
+        .controls-container {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            z-index: 5;
+        }
+
+        .row-top { display: flex; justify-content: center; }
+        .row-bottom { display: flex; gap: 15px; }
+
+        .ctrl-btn {
+            width: 65px;
+            height: 65px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            color: white;
+            font-size: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+
+        .ctrl-btn.up-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(233, 69, 96, 0.5);
+            border-color: #e94560;
+            font-size: 32px;
+        }
+
+        .ctrl-btn:active { 
+            background: #e94560; 
+            transform: scale(0.9);
+        }
+
+        .hud {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 95%;
+            max-width: 440px;
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 16px;
+            text-shadow: 2px 2px 4px #000;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .hud-item {
+            background: rgba(0,0,0,0.6);
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        #stageItem { border-color: #3498db; color: #3498db; }
+        #highDisplay { border-color: #f1c40f; color: #f1c40f; }
+    </style>
+</head>
+<body>
+
+    <div class="menu-container" id="menuScene">
+        <div class="game-title-box">
+            <h1>Chaotic Arcade</h1>
+        </div>
+        
+        <div class="highscore-box" id="menuHighscore">🏆 ДЭЭД ОНОО: 0</div>
+
+        <div class="menu-buttons-box">
+            <button class="menu-btn" onclick="startGame()">ТОГЛОХ</button>
+            <button class="menu-btn" onclick="alert('Тэгш үеүүд дээр 2 HP-тэй бамбай гарна. Хамгийн өндөр оноог эвдэхийг хичээгээрэй!')">СТРАТЕГИ</button>
+        </div>
+    </div>
+
+    <div class="loading-screen" id="loadingScene">
+        <div class="chicken-gif">🐔</div>
+        <div class="loader-text" id="loaderText">УНШИЖ БАЙНА...</div>
+    </div>
+
+    <div class="game-area" id="gameScene">
+        <div class="hud">
+            <div class="hud-item" id="scoreDisplay">Оноо: 0</div>
+            <div class="hud-item" id="highDisplay">Дээд: 0</div>
+            <div class="hud-item" id="stageItem">ҮЕ: 1</div>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        
+        <div class="controls-container">
+            <div class="row-top">
+                <button class="ctrl-btn up-btn" onclick="movePlayer('up')">▲</button>
+            </div>
+            <div class="row-bottom">
+                <button class="ctrl-btn" onclick="movePlayer('left')">◀</button>
+                <button class="ctrl-btn" onclick="movePlayer('down')">▼</button>
+                <button class="ctrl-btn" onclick="movePlayer('right')">▶</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = Math.min(window.innerWidth, 450);
+        canvas.height = window.innerHeight;
+
+        let player = { x: canvas.width / 2 - 15, y: canvas.height - 45, size: 30, score: 0, shieldHP: 0 };
+        let obstacles = [];
+        let shieldItem = null; 
+        let gameInterval;
+        let isPlaying = false;
+        let currentStage = 1;
+
+        // LOCALSTORAGE-ООР ДЭЭД ОНООГ УНШИЖ АВАХ ХЭСЭГ
+        let highscore = localStorage.getItem("chicken_highscore") ? parseInt(localStorage.getItem("chicken_highscore")) : 0;
+        document.getElementById('menuHighscore').innerText = "🏆 ДЭЭД ОНОО: " + highscore;
+
+        const laneCount = 7;
+        const laneHeight = 55;
+        const startY = 130; 
+
+        function startGame() {
+            document.getElementById('menuScene').style.display = 'none';
+            document.getElementById('loaderText').innerText = `ҮЕ ${currentStage} ЭХЭЛЖ БАЙНА...`;
+            document.getElementById('loadingScene').style.display = 'flex';
+
+            setTimeout(() => {
+                document.getElementById('loadingScene').style.display = 'none';
+                document.getElementById('gameScene').style.display = 'block';
+                initGame();
+            }, 1200);
+        }
+
+        function initGame() {
+            player.x = canvas.width / 2 - 15;
+            player.y = canvas.height - 45; 
+            isPlaying = true;
+
+            document.getElementById('scoreDisplay').innerText = "Оноо: " + player.score;
+            document.getElementById('highDisplay').innerText = "Дээд: " + highscore;
+            document.getElementById('stageItem').innerText = "ҮЕ: " + currentStage;
+
+            obstacles = [];
+            shieldItem = null; 
+
+            const speedMultiplier = 1 + (currentStage * 0.25); 
+
+            for (let i = 0; i < laneCount; i++) {
+                let isTruck = currentStage > 1 && Math.random() > 0.5;
+                let carWidth = isTruck ? 85 : 55;
+
+                obstacles.push({
+                    x: Math.random() * canvas.width,
+                    y: startY + (i * laneHeight) + 12,
+                    width: carWidth,
+                    height: 28,
+                    speed: (Math.random() * 1.5 + 1.5) * speedMultiplier * (i % 2 === 0 ? 1 : -1),
+                    color: ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6', '#e67e22'][i % 5],
+                    isTruck: isTruck
+                });
+            }
+
+            if (currentStage % 2 === 0) {
+                let randomLane = Math.floor(Math.random() * laneCount); 
+                let shieldY = startY + (randomLane * laneHeight) + (laneHeight / 2) - 10;
+                let shieldX = Math.random() * (canvas.width - 40) + 20;
+
+                shieldItem = { x: shieldX, y: shieldY, size: 22, active: true };
+            }
+
+            if(gameInterval) clearInterval(gameInterval);
+            gameInterval = setInterval(updateGame, 1000 / 60);
+        }
+
+        function movePlayer(dir) {
+            if (!isPlaying) return;
+            const step = 28;
+            if (dir === 'up') {
+                player.y -= step;
+                player.score += 10;
+            }
+            if (dir === 'down' && player.y < canvas.height - 45) player.y += step;
+            if (dir === 'left' && player.x > 0) player.x -= step;
+            if (dir === 'right' && player.x < canvas.width - player.size) player.x += step;
+
+            // Тоглож байх явцад дээд оноог давбал шууд HUD дээр дагаж шинэчлэгдэнэ
+            if (player.score > highscore) {
+                highscore = player.score;
+                document.getElementById('highDisplay').innerText = "Дээд: " + highscore;
+            }
+
+            if (player.y < startY) {
+                currentStage++;
+                player.score += 200; 
+                if (player.score > highscore) highscore = player.score;
+                isPlaying = false;
+                clearInterval(gameInterval);
+                startGame(); 
+            }
+            document.getElementById('scoreDisplay').innerText = "Оноо: " + player.score;
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return; 
+            if (e.key === 'ArrowUp' || e.key === 'w') movePlayer('up');
+            if (e.key === 'ArrowDown' || e.key === 's') movePlayer('down');
+            if (e.key === 'ArrowLeft' || e.key === 'a') movePlayer('left');
+            if (e.key === 'ArrowRight' || e.key === 'd') movePlayer('right');
+        });
+
+        function drawPixelCar(car) {
+            ctx.fillStyle = car.color;
+            ctx.fillRect(car.x, car.y, car.width, car.height);
+
+            ctx.fillStyle = '#f1f2f6';
+            if (car.speed > 0) { 
+                ctx.fillRect(car.x + car.width - 15, car.y + 4, 8, car.height - 8); 
+                if(car.isTruck) ctx.fillRect(car.x + 10, car.y + 6, 40, car.height - 12); 
+            } else { 
+                ctx.fillRect(car.x + 7, car.y + 4, 8, car.height - 8);
+                if(car.isTruck) ctx.fillRect(car.x + 35, car.y + 6, 40, car.height - 12);
+            }
+
+            ctx.fillStyle = '#1e272e';
+            ctx.fillRect(car.x + 8, car.y - 2, 8, 3);
+            ctx.fillRect(car.x + car.width - 16, car.y - 2, 8, 3);
+            ctx.fillRect(car.x + 8, car.y + car.height - 1, 8, 3);
+            ctx.fillRect(car.x + car.width - 16, car.y + car.height - 1, 8, 3);
+
+            ctx.fillStyle = '#f1c40f';
+            if (car.speed > 0) {
+                ctx.fillRect(car.x + car.width - 2, car.y + 2, 2, 4);
+                ctx.fillRect(car.x + car.width - 2, car.y + car.height - 6, 2, 4);
+            } else {
+                ctx.fillRect(car.x, car.y + 2, 2, 4);
+                ctx.fillRect(car.x, car.y + car.height - 6, 2, 4);
+            }
+        }
+
+        function updateGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#27ae60';
+            ctx.fillRect(0, 0, canvas.width, startY);
+            ctx.fillRect(0, startY + (laneCount * laneHeight), canvas.width, canvas.height);
+
+            for (let i = 0; i < laneCount; i++) {
+                ctx.fillStyle = '#2c3e50'; 
+                ctx.fillRect(0, startY + (i * laneHeight), canvas.width, laneHeight);
+                
+                ctx.strokeStyle = '#f1c40f';
+                ctx.setLineDash([12, 15]);
+                ctx.beginPath();
+                ctx.moveTo(0, startY + (i * laneHeight));
+                ctx.lineTo(canvas.width, startY + (i * laneHeight));
+                ctx.stroke();
+            }
+
+            if (shieldItem && shieldItem.active) {
+                ctx.font = "20px Arial";
+                ctx.fillText("🛡️", shieldItem.x, shieldItem.y + 15);
+
+                if (player.x < shieldItem.x + shieldItem.size &&
+                    player.x + player.size > shieldItem.x &&
+                    player.y < shieldItem.y + shieldItem.size &&
+                    player.y + player.size > shieldItem.y) {
+                    player.shieldHP = 2; 
+                    shieldItem.active = false; 
+                }
+            }
+
+            obstacles.forEach(car => {
+                car.x += car.speed;
+                if (car.speed > 0 && car.x > canvas.width) car.x = -car.width;
+                if (car.speed < 0 && car.x < -car.width) car.x = canvas.width;
+
+                drawPixelCar(car);
+
+                if (player.x + 4 < car.x + car.width &&
+                    player.x + player.size - 4 > car.x &&
+                    player.y + 4 < car.y + car.height &&
+                    player.y + player.size - 4 > car.y) {
+                    
+                    if (player.shieldHP > 0) {
+                        player.shieldHP--; 
+                        car.x = car.speed > 0 ? -car.width : canvas.width; 
+                    } else {
+                        gameOver(); 
+                    }
+                }
+            });
+
+            if (player.shieldHP > 0) {
+                ctx.strokeStyle = player.shieldHP === 2 ? '#00d2d3' : '#ffff00';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(player.x + player.size/2, player.y + player.size/2 + 2, 20, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.font = "24px Arial";
+            ctx.fillText("🐔", player.x, player.y + 22);
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            clearInterval(gameInterval);
+
+            // ДЭЭД ОНООГ ХАДГАЛАХ ЛОГИК
+            if (player.score > highscore) {
+                highscore = player.score;
+            }
+            localStorage.setItem("chicken_highscore", highscore); // Сэрвэр биш хөтчийн санах ойд хадгална
+            document.getElementById('menuHighscore').innerText = "🏆 ДЭЭД ОНОО: " + highscore;
+
+            alert(`Тоглоом дууслаа!\nТа ${currentStage}-р үе хүртэл яваад, нийт ${player.score} оноо авлаа!`);
+            currentStage = 1;
+            player.score = 0;
+            player.shieldHP = 0; 
+            document.getElementById('gameScene').style.display = 'none';
+            document.getElementById('menuScene').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
